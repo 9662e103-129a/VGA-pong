@@ -1,0 +1,18 @@
+Fitter Status : Successful - Fri Dec  4 17:46:53 2026
+Quartus Prime Version : 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
+Revision Name : DE10_LITE_VGA_Pattern
+Top-level Entity Name : DE10_LITE_VGA_Pattern
+Family : MAX 10
+Device : 10M50DAF484C7G
+Timing Models : Final
+Total logic elements : 504 / 49,760 ( 1 % )
+    Total combinational functions : 492 / 49,760 ( < 1 % )
+    Dedicated logic registers : 122 / 49,760 ( < 1 % )
+Total registers : 122
+Total pins : 149 / 360 ( 41 % )
+Total virtual pins : 0
+Total memory bits : 0 / 1,677,312 ( 0 % )
+Embedded Multiplier 9-bit elements : 0 / 288 ( 0 % )
+Total PLLs : 1 / 4 ( 25 % )
+UFM blocks : 0 / 1 ( 0 % )
+ADC blocks : 0 / 2 ( 0 % )
