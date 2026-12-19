@@ -142,6 +142,7 @@ end
 
 \subsubsection{Rendering, Game, and Input Logic}
 \todo{About 80--100 words each. Rendering: how the pixel position is compared to object positions and how colors are chosen. Game logic: state machine or update-per-frame scheme, collision rules, scoring. Input: what is read, debouncing, how it maps to paddle motion.}
+
 \textit{Input logic.} Each paddle button goes through a two flip-flop synchronizer, since the pin is asynchronous to the 50\,MHz clock. The signal is then flipped to active-high and run through a debouncer that only accepts a new level after the input stays the same for 10\,ms. The clean signal drives paddle movement: holding the up or down button moves the paddle that way each frame.
 
 \subsection{Timeline}
