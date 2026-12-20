@@ -64,7 +64,7 @@ For VIP17911 we designed, simulated, and built a one-player Pong game on a Teras
 \toprule
 \textbf{Category} & \textbf{Item} \\
 \midrule
-Hardware & Terasic DE10-Lite (Intel MAX 10 FPGA); VGA monitor and cable; oscilloscope and probes; USB-Blaster cable \\
+Hardware & Terasic DE10-Lite (Intel MAX 10 FPGA); VGA monitor and cable; Siglent SDS814X oscilloscope and probes; Altera USB-Blaster II cable \\
 Design software & Quartus Prime 25.1 Lite; SystemVerilog/Verilog; Intel PLL IP; draw.io \\
 Test software & Questa for testbenches; GTKWave for waveforms; Icarus Verilog for the rendering simulation \\
 Collaboration & GitHub \\
@@ -197,16 +197,13 @@ Dec 19 & Final report \\
   \label{fig:demo}
 \end{figure}
 
-\subsection{Presentation Feedback}
-\todo{Required by the rubric: the feedback we got at the presentation and what we changed in response. Brightspace has no written feedback, so this has to come from the team.}
-
 \subsection{Future Expansion}
-Larger Intro~II extensions could add an analog or accelerometer paddle (sensor interfacing), a second player or AI paddle in place of the wall (bigger state machines), sprites or an SDRAM frame buffer (richer games such as Breakout), PWM audio, and a Nios~II soft core running the game logic (hardware/software co-design).
+Larger DE10-Lite extensions could add an analog or accelerometer paddle (sensor interfacing), a second player or AI paddle in place of the wall (bigger state machines), sprites or an SDRAM frame buffer (richer games such as Breakout), PWM audio, and a Nios~II soft core running the game logic (hardware/software co-design).
 
 %==========================================================
 \section{Reflection}
 \subsection{Mark}
-\textit{Learning outcomes.} Building the VGA output showed me how digital values become analog signals and how color data is timed against HSYNC and VSYNC. I read papers and websites on signal timing and watched videos to connect the math to the visuals. \textit{Enjoyed.} Seeing the signals on an oscilloscope. \textit{Disliked.} Writing and synthesizing digital logic is less interesting to me than working with physical devices. \textit{Challenges.} Dividing the clock into a timebase the monitor accepts was hard, so we used Intel's PLL IP instead of deriving it ourselves. This experience pushed me toward mixed-signal and analog work, and I plan to stay in SoCET or IEEE EDS.
+Building the VGA output showed me how digital values become analog signals and how color data is timed against HSYNC and VSYNC. I read papers and websites on signal timing and watched videos to connect the math to the visuals. What I enjoyed most was seeing the physical signals on my scope and the output on the screen. Working with dividing the system clock into appropriate values was kind of hard, so I liked that part less (I ended up using a pre-made IP for this). This experience has taught me that I'm less interested in digital logic and would rather work in analog for future projects (in clubs like IEEE EDS and organizations like SoCET.
 
 \subsection{Adam}
 I built the rendering logic: an $(x, y)$ tracker, hit tests for the paddle, ball, and wall, and color output forced black during blanking. I learned that no frame buffer is needed, since each pixel can be computed as the beam reaches it, and that objects must move only during blanking or the image tears. I liked that Pong was small enough to finish but still had real timing problems. I disliked waiting to recompile and reprogram the board after every small change. Next, I want more real-time control in hardware, like my FPGA autopilot for an RC plane, and I am pursuing CDP.
