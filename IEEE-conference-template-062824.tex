@@ -82,7 +82,7 @@ Collaboration & GitHub \\
 \textbf{Block} & \textbf{Owner} & \textbf{Scope} \\
 \midrule
 VGA logic & Mark & Sync timing, clock division, PLL IP integration, oscilloscope verification \\
-Rendering & Adam & Pixel generation for paddles, ball, score \\
+Rendering & Adam & Per-pixel drawing of the paddle, ball, and wall; rendering simulation \\
 Game logic & Jack & ball motion, collisions, scoring \\
 Input logic & Arryan & input mapping and debouncing \\
 Integration & All of us & Combining blocks into one top-level project \\
@@ -141,7 +141,9 @@ end
 \end{lstlisting}
 
 \subsubsection{Rendering, Game, and Input Logic}
-\todo{About 80--100 words each. Rendering: how the pixel position is compared to object positions and how colors are chosen. Game logic: state machine or update-per-frame scheme, collision rules, scoring. Input: what is read, debouncing, how it maps to paddle motion.}
+\textit{Rendering.} The rendering block colors each pixel as the monitor scans it, with no frame buffer: a $640\times480$ frame at 12-bit color needs about 3.7\,Mbit, more than twice the MAX~10's 1.6\,Mbit of block RAM. The $(x, y)$ counters above give the current pixel. The paddle, ball, and right wall are each a rectangle, so one comparator per object checks whether $(x, y)$ falls inside it. Any hit draws white, otherwise black, and blanking forces black. Paddle and ball positions update only during vertical blanking, so objects never tear mid-frame.
+
+\todo{Game logic, about 80--100 words: update-per-frame scheme, collision rules, what happens on a miss.}
 
 \textit{Input logic.} Each paddle button goes through a two flip-flop synchronizer, since the pin is asynchronous to the 50\,MHz clock. The signal is then flipped to active-high and run through a debouncer that only accepts a new level after the input stays the same for 10\,ms. The clean signal drives paddle movement: holding the up or down button moves the paddle that way each frame.
 
@@ -192,7 +194,7 @@ Several extensions would suit a larger Intro~II project. First, replacing the pa
 \textit{Learning outcomes.} Building the VGA output showed me how digital values become analog signals and how color data is timed against HSYNC and VSYNC. I read papers and websites on signal timing and watched videos to connect the math to the visuals. \textit{Enjoyed.} Seeing the signals on an oscilloscope. \textit{Disliked.} Writing and synthesizing digital logic is less interesting to me than working with physical devices. \textit{Challenges.} Dividing the clock into a timebase the monitor accepts was hard, so we used TerASIC's PLL IP instead of deriving it ourselves. This experience pushed me toward mixed-signal and analog work, and I plan to stay in SoCET or IEEE EDS.
 
 \subsection{Adam}
-\todo{reflection}
+I built the rendering logic, which turns the game state into pixels: an $(x, y)$ tracker for the $640\times480$ screen, hit tests for the paddle, ball, and wall, and color output forced black during blanking. The biggest lesson was that no frame buffer is needed, since each pixel can be computed as the beam reaches it. The real problems were in timing: objects have to move once per frame, during blanking, or the image tears. I liked that Pong was small enough to finish but still had real timing problems to solve. I disliked the wait to recompile and reprogram the board after every small change, which made each visual tweak slow to check. Next, I want to do more real-time control in hardware, like my FPGA autopilot for an RC plane, and I am pursuing CDP as a follow-up.
 
 \subsection{Arryan}
 I worked on the input logic, so I learned how to get a button press into the FPGA safely. That meant a synchronizer so the input lines up with the clock, a debouncer so one press doesn't count as several, and logic that turns the clean signal into up and down paddle moves. My favorite part was pressing a button on the board and seeing the paddle actually move on the monitor. What I liked less was that most of the work was writing and debugging SystemVerilog, which felt more like programming than hardware. The hardest part was picking a debounce time that still felt responsive but filtered out the bounce, which took some trial and error. Next semester I'm doing radiation-hardening research with Dr. Bermel because I want more hands-on, experience.
