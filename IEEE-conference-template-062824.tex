@@ -23,13 +23,13 @@
 
 \begin{document}
 
-\title{Pong on a TerASIC DE10-Lite: Final Report}
+\title{Pong on a Terasic DE10-Lite: Final Report}
 
 \author{
   \IEEEauthorblockN{Mark Pushinsky}
   \IEEEauthorblockA{\textit{First-Year Engineering} \\
   \textit{Purdue University}\\
-  West Lafayette, USA}
+  mpushins@purdue.edu}
   \and
   \IEEEauthorblockN{Adam Jacob Rose}
   \IEEEauthorblockA{\textit{First-Year Engineering} \\
@@ -53,7 +53,7 @@
 \section{Technical Write-up}
 
 \subsection{Project Description}
-For VIP17911 we designed, simulated, and built a simplified two-player Pong game on a TerASIC DE10-Lite FPGA board with VGA output. The goal was to take a design from RTL diagrams through SystemVerilog, simulation, and hardware, and to show a playable game on a monitor. The system has four blocks: VGA timing and output, rendering, game logic, and input. The VGA block generates the sync signals and color data the monitor needs. The rendering block decides each pixel's color (paddles, ball, score, background) from the current VGA position. The game logic updates ball position, paddle position, collisions, and score each frame. The input logic converts user inputs into paddle movement. We used TerASIC's VGA PLL IP so we could spend our time on game and rendering logic. Since this is a single-player game, there is no score tracking and speed is kept constant, though in the future we would implement these features to make a full-fledged pong game.
+For VIP17911 we designed, simulated, and built a one-player Pong game on a Terasic DE10-Lite FPGA board with VGA output, taking it from RTL diagrams through SystemVerilog and simulation to hardware. The system has four blocks. VGA timing generates the sync signals and color data the monitor needs. Rendering decides each pixel's color (paddle, ball, wall, background) from the current VGA position. Game logic updates the ball and paddle and handles collisions and misses each frame. Input turns button presses into paddle movement. We used Intel's PLL IP from Terasic's VGA demo to save time for game and rendering logic. The game has no score and a constant ball speed; a full version would add both.
 
 \subsection{Hardware and Software}
 \begin{table}[htbp]
@@ -64,9 +64,9 @@ For VIP17911 we designed, simulated, and built a simplified two-player Pong game
 \toprule
 \textbf{Category} & \textbf{Item} \\
 \midrule
-Hardware & TerASIC DE10-Lite (Intel MAX 10 FPGA); VGA monitor and cable; oscilloscope and probes; USB-Blaster cable \\
-Design software & Quartus Prime; SystemVerilog/Verilog; TerASIC VGA PLL IP; draw.io \\
-Test software & Questa for testbenches; gtkwave for waveform viewer \\
+Hardware & Terasic DE10-Lite (Intel MAX 10 FPGA); VGA monitor and cable; oscilloscope and probes; USB-Blaster cable \\
+Design software & Quartus Prime 25.1 Lite; SystemVerilog/Verilog; Intel PLL IP; draw.io \\
+Test software & Questa for testbenches; GTKWave for waveforms; Icarus Verilog for the rendering simulation \\
 Collaboration & GitHub \\
 \bottomrule
 \end{tabular}
@@ -83,8 +83,8 @@ Collaboration & GitHub \\
 \midrule
 VGA logic & Mark & Sync timing, clock division, PLL IP integration, oscilloscope verification \\
 Rendering & Adam & Per-pixel drawing of the paddle, ball, and wall; rendering simulation \\
-Game logic & Jack & ball motion, collisions, scoring \\
-Input logic & Arryan & input mapping and debouncing \\
+Game logic & Jack & Ball and paddle motion, collisions, misses \\
+Input logic & Arryan & Button input and debouncing \\
 Integration & All of us & Combining blocks into one top-level project \\
 Report/video & All of us & Demo video and this report \\
 \bottomrule
@@ -92,7 +92,7 @@ Report/video & All of us & Demo video and this report \\
 \end{table}
 
 \subsubsection{VGA Background}
-VGA sends three analog color channels (0--0.7\,V) plus HSYNC and VSYNC pulses. The FPGA's digital color values pass through a resistor-ladder DAC on the board. HSYNC ends each row and VSYNC ends each frame. Each pulse is surrounded by a front porch and back porch, blanking intervals (RGB held at 0\,V) inherited from CRT displays. The sync pulse diagram is shown in Fig.~\ref{fig:sync_pulse}.
+VGA sends three analog color channels (0--0.7\,V), produced by a resistor-ladder DAC on the board, plus HSYNC and VSYNC pulses. HSYNC ends each row and VSYNC ends each frame. Each pulse sits between a front and back porch, blanking intervals with RGB at 0\,V inherited from CRT displays (Fig.~\ref{fig:sync_pulse}).
 
 \begin{figure}[htbp]
   \centering
@@ -102,7 +102,7 @@ VGA sends three analog color channels (0--0.7\,V) plus HSYNC and VSYNC pulses. T
 \end{figure}
 
 \subsubsection{VGA Implementation}
-We used the TerASIC VGA PLL IP for the pixel clock and timing. As a first test we drove a three-band color flag, where the active width is split into thirds and each third gets one color:
+Intel's PLL IP, from Terasic's VGA demo, divides the 50\,MHz board clock down to a 25\,MHz pixel clock. As a first test we drove a three-band color flag, where the active width is split into thirds and each third gets one color:
 \begin{lstlisting}
 always@(posedge iVGA_CLK) begin
  if (~iRST_n) bgr_data <= 24'h000000;
@@ -116,7 +116,7 @@ always@(posedge iVGA_CLK) begin
 end
 \end{lstlisting}
 
-After initial testing, we implemented a xy coordinate system to allow the game logic to properly interface with data blasting:
+After initial testing, we added an $(x, y)$ coordinate system so the game and rendering logic could work in screen coordinates:
 
 \begin{lstlisting}
 always @(posedge iVGA_CLK or negedge iRST_n) begin
@@ -141,11 +141,11 @@ end
 \end{lstlisting}
 
 \subsubsection{Rendering, Game, and Input Logic}
-\textit{Rendering.} The rendering block colors each pixel as the monitor scans it, with no frame buffer: a $640\times480$ frame at 12-bit color needs about 3.7\,Mbit, more than twice the MAX~10's 1.6\,Mbit of block RAM. The $(x, y)$ counters above give the current pixel. The paddle, ball, and right wall are each a rectangle, so one comparator per object checks whether $(x, y)$ falls inside it. Any hit draws white, otherwise black, and blanking forces black. Paddle and ball positions update only during vertical blanking, so objects never tear mid-frame.
+\textit{Rendering.} The rendering block colors each pixel as the monitor scans it, with no frame buffer: a 12-bit $640\times480$ frame needs 3.7\,Mbit, over twice the MAX~10's 1.6\,Mbit of block RAM. The paddle, ball, and right wall are rectangles, so one comparator per object checks whether the current $(x, y)$ falls inside it. A hit draws white, anything else black, and blanking forces black. Objects move only during vertical blanking, so they never tear.
 
 \todo{Game logic, about 80--100 words: update-per-frame scheme, collision rules, what happens on a miss.}
 
-\textit{Input logic.} Each paddle button goes through a two flip-flop synchronizer, since the pin is asynchronous to the 50\,MHz clock. The signal is then flipped to active-high and run through a debouncer that only accepts a new level after the input stays the same for 10\,ms. The clean signal drives paddle movement: holding the up or down button moves the paddle that way each frame.
+\textit{Input logic.} The two push buttons drive the paddle directly. While one is held, the paddle moves 4 pixels per frame and stops at the top and bottom of the screen. The buttons read 0 when pressed, so KEY0 moves the paddle up and KEY1 moves it down. We also wrote a two flip-flop synchronizer and a 10\,ms debouncer, but they are not in the final build, so the paddle samples the raw buttons once per frame.
 
 \subsection{Timeline}
 \begin{table}[htbp]
@@ -157,20 +157,22 @@ end
 \textbf{Weeks} & \textbf{Milestone} \\
 \midrule
 1--2 & Block diagrams, RTL design of individual modules \\
-3--4 & Per-module testbenches (slightly delayed while finding a VGA monitor for testing) \\
+3--4 & Per-module testbenches; on-board testing delayed while we found a VGA monitor \\
 5--6 & Integration and debugging \\
 7--8 & Final testing, demo video, and report \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+We started on an elevator controller shown on VGA, then switched to Pong because the whole team shares an interest in video games; the VGA output, button input, and rectangle drawing carried over. We demoed the game on 12/09/2026.
+
 \subsection{Testing and Benchmarks}
-\textit{Incremental testing.} Every block except VGA output had a testbench driven by arrays of inputs, since VGA output would need very large arrays and clocking to simulate. \todo{For each block: what the testbench checked and the result, e.g.\ ``ball reverses x-velocity on paddle hit in N of N cases''.} VGA output was tested on hardware: the color-flag design was checked on a monitor and probed with an oscilloscope (Fig.~\ref{fig:oscope}), where R, G, B, and HSYNC were measured.
+\textit{Incremental testing.} Each logic block had a testbench driven by arrays of inputs. We also simulated the full VGA controller in Icarus Verilog (\texttt{sim/render\_tb.v}), timing pixels from the sync outputs; every object landed at its intended position and size. \todo{For each block: what the testbench checked and the result, e.g.\ ``ball reverses x-velocity on paddle hit in N of N cases''.} VGA output was tested on hardware: the color-flag design was checked on a monitor and probed with an oscilloscope (Fig.~\ref{fig:oscope}), where R, G, B, and VSYNC were measured.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.8\linewidth]{oscope_plot_VGA.png}
-  \caption{Oscilloscope trace of R, G, B (their colors) and HSYNC (yellow).}
+  \caption{Oscilloscope trace of R, G, B (their colors) and VSYNC (yellow, 59.52\,Hz).}
   \label{fig:oscope}
 \end{figure}
 
@@ -179,27 +181,27 @@ end
 \subsection{Operating Instructions}
 \begin{enumerate}
   \item Connect the VGA cable from the DE10-Lite to a monitor and power the board over USB.
-  \item Open main project file in Quartus, compile, and program the board with the USB-Blaster.
-  \item Enable display out by switching SW0
-  \item Move the paddle up/down using the KEY0/1 push buttons
-  \item If the ball hits the wall on the side of the paddle, the game resets (else it continues)
+  \item Open \texttt{DE10\_LITE\_VGA\_Pattern.qpf} in Quartus, compile, and program the board with the USB-Blaster.
+  \item Flip SW0 up to run the game; flipping it down resets it.
+  \item Hold KEY0 to move the paddle up and KEY1 to move it down.
+  \item If the ball gets past the paddle to the left edge, it resets to the center.
 \end{enumerate}
 
 \subsection{Future Expansion}
-Several extensions would suit a larger Intro~II project. First, replacing the paddle buttons with an analog or accelerometer input would add ADC or sensor interfacing. Second, adding a single-player mode with a simple AI paddle would call for more complex finite state machines. Third, storing a frame buffer or sprites in on-chip memory would allow richer graphics and games, such as Breakout or Snake. Fourth, adding sound through PWM audio would add another peripheral. Finally, a pipelined or soft-core processor (e.g.\ Nios II) running the game logic would introduce hardware/software co-design.
+Several extensions would suit a larger Intro~II project: an analog or accelerometer paddle input (ADC or sensor interfacing), a second player or an AI paddle in place of the back wall (more complex state machines), sprites on chip or a frame buffer in the board's SDRAM (richer games such as Breakout or Snake), PWM audio, and a soft-core processor such as Nios~II running the game logic (hardware/software co-design).
 
 %==========================================================
 \section{Reflection}
 \subsection{Mark}
-\textit{Learning outcomes.} Building the VGA output showed me how digital values become analog signals and how color data is timed against HSYNC and VSYNC. I read papers and websites on signal timing and watched videos to connect the math to the visuals. \textit{Enjoyed.} Seeing the signals on an oscilloscope. \textit{Disliked.} Writing and synthesizing digital logic is less interesting to me than working with physical devices. \textit{Challenges.} Dividing the clock into a timebase the monitor accepts was hard, so we used TerASIC's PLL IP instead of deriving it ourselves. This experience pushed me toward mixed-signal and analog work, and I plan to stay in SoCET or IEEE EDS.
+\textit{Learning outcomes.} Building the VGA output showed me how digital values become analog signals and how color data is timed against HSYNC and VSYNC. I read papers and websites on signal timing and watched videos to connect the math to the visuals. \textit{Enjoyed.} Seeing the signals on an oscilloscope. \textit{Disliked.} Writing and synthesizing digital logic is less interesting to me than working with physical devices. \textit{Challenges.} Dividing the clock into a timebase the monitor accepts was hard, so we used Intel's PLL IP instead of deriving it ourselves. This experience pushed me toward mixed-signal and analog work, and I plan to stay in SoCET or IEEE EDS.
 
 \subsection{Adam}
-I built the rendering logic, which turns the game state into pixels: an $(x, y)$ tracker for the $640\times480$ screen, hit tests for the paddle, ball, and wall, and color output forced black during blanking. The biggest lesson was that no frame buffer is needed, since each pixel can be computed as the beam reaches it. The real problems were in timing: objects have to move once per frame, during blanking, or the image tears. I liked that Pong was small enough to finish but still had real timing problems to solve. I disliked the wait to recompile and reprogram the board after every small change, which made each visual tweak slow to check. Next, I want to do more real-time control in hardware, like my FPGA autopilot for an RC plane, and I am pursuing CDP as a follow-up.
+I built the rendering logic: an $(x, y)$ tracker for the $640\times480$ screen, hit tests for the paddle, ball, and wall, and color output forced black during blanking. I learned that no frame buffer is needed, since each pixel can be computed as the beam reaches it, and that objects must move once per frame, during blanking, or the image tears. I liked that Pong was small enough to finish but still had real timing problems to solve. I disliked waiting to recompile and reprogram the board after every small change. Next, I want more real-time control in hardware, like my FPGA autopilot for an RC plane, and I am pursuing CDP as a follow-up.
 
 \subsection{Arryan}
 I worked on the input logic, so I learned how to get a button press into the FPGA safely. That meant a synchronizer so the input lines up with the clock, a debouncer so one press doesn't count as several, and logic that turns the clean signal into up and down paddle moves. My favorite part was pressing a button on the board and seeing the paddle actually move on the monitor. What I liked less was that most of the work was writing and debugging SystemVerilog, which felt more like programming than hardware. The hardest part was picking a debounce time that still felt responsive but filtered out the bounce, which took some trial and error. Next semester I'm doing radiation-hardening research with Dr. Bermel because I want more hands-on, experience.
 
 \subsection{Jack}
-I built the ball and paddle logic, which taught me how to make design decisions like choosing a coordinate system. Along the way, I learned how to fit more complex logic into hardware and the difference between always ff for registered state and always comb for combinational logic. One thing I researched toward the end of the project was how to represent negative numbers. I liked working in Verilog and making something physical, and the ball and paddle logic packed real design problems into a simple game. With testbenches, I was able to see right away whether it worked or not; however, I disliked writing them because they were tedious. The main challenge I faced was that I had little Verilog experience--I was used to thinking in sequential code, not hardware. Moving forward, I want to keep working with ASICs and FPGAs and explore analog and mixed-signal design.
+I built the ball and paddle logic, which taught me how to make design decisions like choosing a coordinate system. Along the way, I learned how to fit more complex logic into hardware and the difference between \texttt{always\_ff} for registered state and \texttt{always\_comb} for combinational logic. One thing I researched toward the end of the project was how to represent negative numbers. I liked working in Verilog and making something physical, and the ball and paddle logic packed real design problems into a simple game. With testbenches, I was able to see right away whether it worked or not; however, I disliked writing them because they were tedious. The main challenge I faced was that I had little Verilog experience--I was used to thinking in sequential code, not hardware. Moving forward, I want to keep working with ASICs and FPGAs and explore analog and mixed-signal design.
 
 \end{document}
